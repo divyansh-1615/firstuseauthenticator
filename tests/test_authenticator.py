@@ -187,3 +187,39 @@ async def test_normalized_check(caplog, tmpcwd):
 
     # load again, should skip the
     auth3 = FirstUseAuthenticator()
+
+
+def test_custom_login_handler_render_forwards_kwargs():
+    from firstuseauthenticator.firstuseauthenticator import CustomLoginHandler
+
+    handler = object.__new__(CustomLoginHandler)
+    handler.custom_login_error = ""
+
+    with mock.patch(
+        "firstuseauthenticator.firstuseauthenticator.LoginHandler._render",
+        return_value="rendered",
+    ) as super_render:
+        result = handler._render(
+            login_error="err",
+            username="alice",
+            extra_context="custom-value",
+        )
+
+    assert result == "rendered"
+    super_render.assert_called_once_with("err", "alice", extra_context="custom-value")
+
+    handler.custom_login_error = "overridden error"
+    with mock.patch(
+        "firstuseauthenticator.firstuseauthenticator.LoginHandler._render",
+        return_value="rendered-override",
+    ) as super_render:
+        result = handler._render(
+            login_error="ignored",
+            username="alice",
+            extra_context="custom-value",
+        )
+
+    assert result == "rendered-override"
+    super_render.assert_called_once_with(
+        "overridden error", "alice", extra_context="custom-value"
+    )
